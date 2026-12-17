@@ -1,0 +1,16 @@
+{
+  "nodos": [
+    {"id_nodo": "N01", "nombre": "Bodega Central", "tipo": "bodega"},
+    {"id_nodo": "N02", "nombre": "Centro Norte", "tipo": "centro"},
+    {"id_nodo": "N03", "nombre": "Entrega Norte", "tipo": "punto_entrega"},
+    {"id_nodo": "N04", "nombre": "Nodo Aislado", "tipo": "centro"},
+    {"id_nodo": "N05", "nombre": "Centro Desconectado", "tipo": "centro"},
+    {"id_nodo": "N06", "nombre": "Entrega Desconectada", "tipo": "punto_entrega"}
+  ],
+  "aristas": [
+    {"origen": "N01", "destino": "N02", "costo_distancia": 5, "capacidad_max": 100, "activa": true},
+    {"origen": "N02", "destino": "N03", "costo_distancia": 3, "capacidad_max": 50, "activa": true},
+    {"origen": "N01", "destino": "N03", "costo_distancia": 8, "capacidad_max": 80, "activa": false},
+    {"origen": "N05", "destino": "N06", "costo_distancia": 4, "capacidad_max": 40, "activa": true}
+  ]
+}
