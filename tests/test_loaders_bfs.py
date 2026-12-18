@@ -1,5 +1,6 @@
-
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.io.loaders import cargar_desde_json
 from src.algorithms.bfs import ejecutar_bfs

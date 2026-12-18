@@ -68,6 +68,76 @@ def nodos_aislados(ady: dict[str, list[str]]) -> list[str]:
     con_entrada = {d for vecinos in ady.values() for d in vecinos}
     return [n for n, vecinos in ady.items() if not vecinos and n not in con_entrada]
 
+def trazar_dfs_tabla(ady: dict[str, list[str]], origen: str) -> tuple[list[str], list[dict]]:
+    """DFS iterativo con pila explícita que registra d, f, padre, pila y vecinos."""
+    tiempo = 0
+    estado = dict.fromkeys(ady, NO_VISITADO)
+    descubrimiento: dict[str, int | None] = dict.fromkeys(ady)
+    finalizacion: dict[str, int | None] = dict.fromkeys(ady)
+    padre: dict[str, str | None] = dict.fromkeys(ady)
+
+    orden: list[str] = []
+    filas: list[dict] = []
+
+    estado[origen] = EN_PROGRESO
+    tiempo += 1
+    descubrimiento[origen] = tiempo
+    orden.append(origen)
+
+    # Cada elemento de la pila es: [nodo, iterador_de_vecinos]
+    pila: list[list] = [[origen, iter(ady[origen])]]
+
+    filas.append({
+        "paso": len(filas) + 1,
+        "evento": "descubrir",
+        "nodo": origen,
+        "vecinos": list(ady[origen]),
+        "pila": [item[0] for item in pila],
+        "descubrimiento": descubrimiento[origen],
+        "finalizacion": finalizacion[origen],
+        "padre": padre[origen],
+    })
+
+    while pila:
+        actual, pendientes = pila[-1]
+        vecino = next(pendientes, None)
+
+        if vecino is None:
+            estado[actual] = VISITADO
+            tiempo += 1
+            finalizacion[actual] = tiempo
+            pila.pop()
+
+            filas.append({
+                "paso": len(filas) + 1,
+                "evento": "finalizar",
+                "nodo": actual,
+                "vecinos": list(ady[actual]),
+                "pila": [item[0] for item in pila],
+                "descubrimiento": descubrimiento[actual],
+                "finalizacion": finalizacion[actual],
+                "padre": padre[actual],
+            })
+        elif estado[vecino] == NO_VISITADO:
+            estado[vecino] = EN_PROGRESO
+            padre[vecino] = actual
+            tiempo += 1
+            descubrimiento[vecino] = tiempo
+            orden.append(vecino)
+            pila.append([vecino, iter(ady[vecino])])
+
+            filas.append({
+                "paso": len(filas) + 1,
+                "evento": "descubrir",
+                "nodo": vecino,
+                "vecinos": list(ady[vecino]),
+                "pila": [item[0] for item in pila],
+                "descubrimiento": descubrimiento[vecino],
+                "finalizacion": finalizacion[vecino],
+                "padre": padre[vecino],
+            })
+
+    return orden, filas
 
 def ejecutar_dfs(grafo: Grafo, origen: str | None = None, solo_activas: bool = True) -> dict:
     """Función para la UI.
@@ -76,17 +146,21 @@ def ejecutar_dfs(grafo: Grafo, origen: str | None = None, solo_activas: bool = T
     Un grafo vacío se considera conexo. Lanza ValueError si el origen no existe.
     """
     ady = _lista_adyacencia(grafo, solo_activas)
-    orden = []
+    orden: list[str] = []
+    tabla: list[dict] = []
+
     if ady:
         if origen is None:
             origen = next(iter(ady))
         if origen not in ady:
             raise ValueError(f"El nodo de origen '{origen}' no existe en el grafo.")
-        orden = recorrer_dfs(ady, origen)
+        orden, tabla = trazar_dfs_tabla(ady, origen)
 
     alcanzados = set(orden)
+    
     return {
         "orden_recorrido": orden,
+        "tabla": tabla,
         "es_conexo_desde_origen": len(orden) == len(ady),
         "nodos_inalcanzables": [n for n in ady if n not in alcanzados],
         "nodos_aislados": nodos_aislados(ady),

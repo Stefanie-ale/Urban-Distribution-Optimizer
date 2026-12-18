@@ -1,84 +1,70 @@
-
 from collections import deque
 
 
-def ejecutar_bfs(grafo, origen, destino):
-    """
-    Busca una ruta entre dos nodos utilizando BFS.
+def ejecutar_bfs(grafo, origen: str | None = None, solo_activas: bool = True) -> dict:
+    """Recorre el grafo en anchura (BFS) desde un nodo origen hasta agotar alcanzables."""
+    nodos_dict = getattr(grafo, "nodos", None)
+    if origen is None:
+        if not nodos_dict:
+            return {
+                "visitados": [],
+                "predecesores": {},
+                "pasos": [],
+                "mensaje": "El grafo está vacío.",
+            }
+        origen = next(iter(nodos_dict))
 
-    BFS encuentra una ruta con el menor número de tramos.
-    Solo considera las aristas activas.
-    """
-
-    # 1. Comprobar que los nodos existan
     if grafo.obtener_nodo(origen) is None:
         raise ValueError(f"El nodo de origen {origen} no existe.")
 
-    if grafo.obtener_nodo(destino) is None:
-        raise ValueError(f"El nodo de destino {destino} no existe.")
-
-    # 2. Caso especial: origen y destino son iguales
-    if origen == destino:
-        return {
-            "existe_ruta": True,
-            "camino": [origen],
-            "paradas": 0,
-            "visitados": [origen],
-            "mensaje": "El origen y el destino son el mismo nodo."
-        }
-
-    # 3. Inicializar estructuras de BFS
     cola = deque([origen])
     visitados = [origen]
     conjunto_visitados = {origen}
     predecesores = {origen: None}
+    numero_paso = 0
 
-    # 4. Recorrer el grafo
+    pasos = [
+        {
+            "paso": numero_paso,
+            "li_sale": "—",
+            "descubre": [origen],
+            "fifo": list(cola),
+        }
+    ]
+
     while cola:
         actual = cola.popleft()
+        numero_paso += 1
+        descubiertos_en_paso = []
 
-        # Obtener únicamente las conexiones activas
-        vecinos = grafo.obtener_vecinos(actual, solo_activas=True)
-
+        vecinos = grafo.obtener_vecinos(actual, solo_activas=solo_activas)
         for vecino in vecinos:
             id_vecino = vecino.id_nodo
-
             if id_vecino not in conjunto_visitados:
                 conjunto_visitados.add(id_vecino)
                 visitados.append(id_vecino)
                 predecesores[id_vecino] = actual
-
-                # Si encontramos el destino, reconstruimos la ruta
-                if id_vecino == destino:
-                    camino = []
-                    nodo_actual = destino
-
-                    while nodo_actual is not None:
-                        camino.append(nodo_actual)
-                        nodo_actual = predecesores[nodo_actual]
-
-                    camino.reverse()
-
-                    return {
-                        "existe_ruta": True,
-                        "camino": camino,
-                        "paradas": len(camino) - 1,
-                        "visitados": visitados,
-                        "mensaje": "Ruta encontrada correctamente."
-                    }
-
+                descubiertos_en_paso.append(id_vecino)
                 cola.append(id_vecino)
 
-    # 5. Si terminamos la búsqueda, no existe una ruta
-    if len(visitados) == 1:
-        mensaje = "El nodo de origen está aislado o no tiene conexiones activas."
-    else:
-        mensaje = "No existe una ruta activa entre el origen y el destino."
+        pasos.append(
+            {
+                "paso": numero_paso,
+                "li_sale": actual,
+                "descubre": descubiertos_en_paso,
+                "fifo": list(cola),
+            }
+        )
+
+    mensaje = (
+        "El nodo de origen está aislado o no tiene conexiones activas."
+        if len(visitados) == 1
+        else "Recorrido BFS completado."
+    )
 
     return {
-        "existe_ruta": False,
-        "camino": [],
-        "paradas": 0,
         "visitados": visitados,
-        "mensaje": mensaje
+        "predecesores": predecesores,
+        "pasos": pasos,
+        "mensaje": mensaje,
     }
